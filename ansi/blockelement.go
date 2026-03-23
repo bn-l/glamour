@@ -12,10 +12,11 @@ import (
 // After all children have been rendered into it, it applies indentation and
 // margins around them and writes everything to the parent rendering buffer.
 type BlockElement struct {
-	Block   *bytes.Buffer
-	Style   StyleBlock
-	Margin  bool
-	Newline bool
+	Block         *bytes.Buffer
+	Style         StyleBlock
+	Margin        bool
+	Newline       bool
+	HangingIndent int // when >0, continuation lines in multi-line content get this many spaces of indent
 }
 
 // Render renders a BlockElement.
@@ -33,11 +34,19 @@ func (e *BlockElement) Finish(w io.Writer, ctx RenderContext) error {
 	bs := ctx.blockStack
 
 	if e.Margin { //nolint: nestif
-		s := lipgloss.Wrap(
-			bs.Current().Block.String(),
-			int(bs.Width(ctx)), //nolint: gosec
-			" ,.;-+|",
-		)
+		bw := int(bs.Width(ctx)) //nolint: gosec
+		content := bs.Current().Block.String()
+
+		var s string
+		if e.HangingIndent > 0 {
+			s = wrapWithHangingIndent(content, bw, e.HangingIndent)
+		} else {
+			// Default: use lipgloss.Wrap with standard breakpoints.
+			// This preserves existing behavior for Document, blockquotes,
+			// tables, and other block elements whose content is already
+			// formatted by child renderers.
+			s = lipgloss.Wrap(content, bw, " ,.;-+|")
+		}
 
 		mw := NewMarginWriter(ctx, w, bs.Current().Style)
 		defer mw.Close() //nolint:errcheck

@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/ansi"
+	xansi "github.com/charmbracelet/x/ansi"
 )
 
 // MarginWriter is a Writer that applies indentation and padding around
@@ -97,7 +97,7 @@ func (w *PaddingWriter) Write(p []byte) (int, error) {
 		r, size := utf8.DecodeRune(p[i:])
 		if r == '\n' { //nolint:nestif
 			line := w.cache.String()
-			linew := ansi.StringWidth(line)
+			linew := xansi.StringWidth(line)
 			if w.Padding > 0 && linew < w.Padding {
 				if w.PadFunc != nil {
 					for n := 0; n < w.Padding-linew; n++ {
@@ -160,10 +160,10 @@ func (w *IndentWriter) resetPen() {
 	style := w.pw.Style()
 	link := w.pw.Link()
 	if !style.IsZero() {
-		_, _ = io.WriteString(w.w, ansi.ResetStyle)
+		_, _ = io.WriteString(w.w, xansi.ResetStyle)
 	}
 	if !link.IsZero() {
-		_, _ = io.WriteString(w.w, ansi.ResetHyperlink())
+		_, _ = io.WriteString(w.w, xansi.ResetHyperlink())
 	}
 }
 
@@ -174,7 +174,7 @@ func (w *IndentWriter) restorePen() {
 		_, _ = io.WriteString(w.w, style.String())
 	}
 	if !link.IsZero() {
-		_, _ = io.WriteString(w.w, ansi.SetHyperlink(link.URL, link.Params))
+		_, _ = io.WriteString(w.w, xansi.SetHyperlink(link.URL, link.Params))
 	}
 }
 
