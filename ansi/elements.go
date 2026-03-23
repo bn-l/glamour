@@ -7,6 +7,8 @@ import (
 	"io"
 	"strings"
 
+	xansi "github.com/charmbracelet/x/ansi"
+
 	"github.com/charmbracelet/glamour/internal/autolink"
 	east "github.com/yuin/goldmark-emoji/ast"
 	"github.com/yuin/goldmark/ast"
@@ -112,11 +114,23 @@ func (tr *ANSIRenderer) NewElement(node ast.Node, source []byte) Element {
 			n = n.Parent()
 		}
 
+		// Calculate hanging indent for list item continuation lines.
+		// This aligns wrapped text past the bullet/number marker.
+		var hangingIndent int
+		if node.(*ast.List).IsOrdered() {
+			// "N. " — number width + block_prefix (". ")
+			hangingIndent = 1 + xansi.StringWidth(ctx.options.Styles.Enumeration.BlockPrefix)
+		} else {
+			// "• " — just the block_prefix
+			hangingIndent = xansi.StringWidth(ctx.options.Styles.Item.BlockPrefix)
+		}
+
 		e := &BlockElement{
-			Block:   &bytes.Buffer{},
-			Style:   cascadeStyle(ctx.blockStack.Current().Style, s, false),
-			Margin:  true,
-			Newline: true,
+			Block:         &bytes.Buffer{},
+			Style:         cascadeStyle(ctx.blockStack.Current().Style, s, false),
+			Margin:        true,
+			Newline:       true,
+			HangingIndent: hangingIndent,
 		}
 		return Element{
 			Entering: "\n",
